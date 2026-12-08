@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text Tools — SensiCode99 Tools</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121828;--panel2:#0f1422;--border:#232b42;--text:#e7eaf3;--muted:#8b93a7;--accent:#7c5cff;--accent2:#9d86ff;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+.wrap{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+a.back{color:var(--muted);text-decoration:none;font-size:14px}
+a.back:hover{color:var(--accent2)}
+h1{font-size:28px;margin:10px 0 4px}
+.sub{color:var(--muted);margin:0 0 24px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+textarea{width:100%;min-height:160px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:12px;font-family:var(--mono);font-size:13.5px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:13.5px;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.12)}
+button.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:4px 0 16px}
+.stat{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 14px}
+.stat .n{font-size:22px;font-weight:700;font-family:var(--mono);color:var(--accent2)}
+.stat .k{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← All tools</a>
+  <h1>✏️ Text Tools</h1>
+  <p class="sub">Convert between cases and get live character, word, and line counts.</p>
+
+  <div class="panel">
+    <div class="stats">
+      <div class="stat"><div class="n" id="statChars">0</div><div class="k">Characters</div></div>
+      <div class="stat"><div class="n" id="statNoSpaces">0</div><div class="k">Characters (no spaces)</div></div>
+      <div class="stat"><div class="n" id="statWords">0</div><div class="k">Words</div></div>
+      <div class="stat"><div class="n" id="statLines">0</div><div class="k">Lines</div></div>
+    </div>
+    <label for="input">Your text</label>
+    <textarea id="input" placeholder="Type or paste text here — counts update live…" spellcheck="false"></textarea>
+    <div class="row">
+      <button data-mode="upper">UPPERCASE</button>
+      <button data-mode="lower">lowercase</button>
+      <button data-mode="title">Title Case</button>
+      <button data-mode="sentence">Sentence case</button>
+      <button data-mode="camel">camelCase</button>
+      <button data-mode="snake">snake_case</button>
+      <button id="btnClear" class="ghost">Clear</button>
+    </div>
+    <label for="output">Converted output</label>
+    <textarea id="output" readonly placeholder="Pick a case above…" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="btnCopy" class="ghost">Copy output</button>
+      <button id="btnUseAsInput" class="ghost">Use output as input</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function toTitleCase(s) {
+  return s.toLowerCase().replace(/\w\S*/g, function (w) { return w.charAt(0).toUpperCase() + w.slice(1); });
+}
+function toSentenceCase(s) {
+  var lower = s.toLowerCase();
+  return lower.replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, function (m) { return m.toUpperCase(); });
+}
+function splitWords(s) {
+  return s.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(function (w) { return w.length > 0; });
+}
+function toCamelCase(s) {
+  var words = splitWords(s.toLowerCase());
+  return words.map(function (w, i) { return i === 0 ? w : w.charAt(0).toUpperCase() + w.slice(1); }).join('');
+}
+function toSnakeCase(s) {
+  return splitWords(s).map(function (w) { return w.toLowerCase(); }).join('_');
+}
+function convertCase(text, mode) {
+  switch (mode) {
+    case 'upper': return text.toUpperCase();
+    case 'lower': return text.toLowerCase();
+    case 'title': return toTitleCase(text);
+    case 'sentence': return toSentenceCase(text);
+    case 'camel': return toCamelCase(text);
+    case 'snake': return toSnakeCase(text);
+    default: return text;
+  }
+}
+function textCounts(t) {
+  var trimmed = t.trim();
+  return {
+    chars: t.length,
+    noSpaces: t.replace(/\s/g, '').length,
+    words: trimmed ? trimmed.split(/\s+/).length : 0,
+    lines: t === '' ? 0 : t.split('\n').length
+  };
+}
+
+if (typeof document !== 'undefined') {
+  var $ = function (id) { return document.getElementById(id); };
+  function updateCounts() {
+    var c = textCounts($('input').value);
+    $('statChars').textContent = c.chars;
+    $('statNoSpaces').textContent = c.noSpaces;
+    $('statWords').textContent = c.words;
+    $('statLines').textContent = c.lines;
+  }
+  $('input').addEventListener('input', updateCounts);
+  var btns = document.querySelectorAll('button[data-mode]');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener('click', function () {
+      $('output').value = convertCase($('input').value, this.getAttribute('data-mode'));
+    });
+  }
+  $('btnClear').addEventListener('click', function () { $('input').value = ''; $('output').value = ''; updateCounts(); });
+  $('btnCopy').addEventListener('click', function () {
+    var out = $('output').value;
+    if (!out) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(out);
+    else { $('output').select(); document.execCommand('copy'); }
+  });
+  $('btnUseAsInput').addEventListener('click', function () {
+    $('input').value = $('output').value;
+    $('output').value = '';
+    updateCounts();
+  });
+  updateCounts();
+}
+</script>
+</body>
+</html>
